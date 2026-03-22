@@ -1,0 +1,58 @@
+{
+  "manifest_version": 3,
+  "name": "Chess AI Assistant",
+  "version": "2.0.0",
+  "description": "AI-powered chess move assistant using Stockfish engine. Works on chess.com, Lichess, and other chess sites.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "offscreen"
+  ],
+  "host_permissions": [
+    "https://www.chess.com/*",
+    "https://chess.com/*",
+    "https://lichess.org/*",
+    "https://www.lichess.org/*",
+    "https://chess24.com/*",
+    "https://www.chess24.com/*"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.chess.com/*",
+        "https://chess.com/*",
+        "https://lichess.org/*",
+        "https://www.lichess.org/*",
+        "https://chess24.com/*"
+      ],
+      "js": ["content.js"],
+      "css": ["overlay.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["stockfish.js", "offscreen.html", "icons/*"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

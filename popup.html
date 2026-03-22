@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chess AI Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0d0f1a;
+      --bg-secondary: #141625;
+      --bg-card: #1a1d2e;
+      --accent: #7c3aed;
+      --accent-light: #8b5cf6;
+      --accent-glow: rgba(124, 58, 237, 0.35);
+      --green: #10b981;
+      --green-glow: rgba(16, 185, 129, 0.2);
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border: rgba(255,255,255,0.07);
+      --border-accent: rgba(124, 58, 237, 0.4);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 360px;
+      min-height: 540px;
+      background: var(--bg-primary);
+      font-family: 'Inter', sans-serif;
+      color: var(--text-primary);
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #1a1040 0%, #0f172a 100%);
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+    .header::before {
+      content: '';
+      position: absolute;
+      top: -30px; right: -30px;
+      width: 120px; height: 120px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .logo {
+      width: 42px; height: 42px;
+      background: linear-gradient(135deg, var(--accent), #4f46e5);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 4px 15px var(--accent-glow);
+    }
+    .header-text h1 {
+      font-size: 16px; font-weight: 700;
+      background: linear-gradient(90deg, #fff, #a78bfa);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .header-text p {
+      font-size: 11px; color: var(--text-muted);
+      margin-top: 1px;
+    }
+    .status-badge {
+      margin-left: auto;
+      display: flex; align-items: center; gap: 5px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 10px;
+      font-size: 11px; font-weight: 500;
+    }
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: all 0.3s;
+    }
+    .status-dot.active { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .status-dot.loading { background: var(--yellow); animation: pulse 1s infinite; }
+
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* Toggle */
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 4px;
+    }
+    .toggle-label { font-size: 12px; color: var(--text-secondary); }
+    .toggle {
+      position: relative;
+      width: 40px; height: 22px;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .slider::before {
+      content: '';
+      position: absolute;
+      width: 16px; height: 16px;
+      left: 3px; top: 2px;
+      background: var(--text-muted);
+      border-radius: 50%;
+      transition: 0.3s;
+    }
+    input:checked + .slider { background: var(--accent); border-color: var(--accent); }
+    input:checked + .slider::before {
+      transform: translateX(18px);
+      background: #fff;
+    }
+
+    /* Content */
+    .content { padding: 16px; }
+
+    /* Analysis Card */
+    .analysis-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 11px; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.8px;
+      margin-bottom: 12px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .card-title::after {
+      content: ''; flex: 1;
+      height: 1px; background: var(--border);
+    }
+
+    /* Eval Bar */
+    .eval-section {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 14px;
+    }
+    .eval-bar-container {
+      flex: 1; height: 8px;
+      background: #1e293b;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .eval-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      border-radius: 4px;
+      transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+      width: 50%;
+    }
+    .eval-score {
+      font-size: 13px; font-weight: 700;
+      color: var(--text-primary);
+      min-width: 50px; text-align: right;
+    }
+    .eval-label {
+      font-size: 10px; color: var(--text-muted);
+    }
+
+    /* Best Moves */
+    .moves-list { display: flex; flex-direction: column; gap: 7px; }
+    .move-item {
+      display: flex; align-items: center;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      gap: 10px;
+      transition: all 0.2s;
+      cursor: default;
+    }
+    .move-item:hover {
+      border-color: var(--border-accent);
+      background: rgba(124,58,237,0.08);
+      transform: translateX(2px);
+    }
+    .move-item:first-child {
+      border-color: rgba(16,185,129,0.4);
+      background: rgba(16,185,129,0.05);
+    }
+    .move-rank {
+      font-size: 10px; font-weight: 700;
+      color: var(--text-muted);
+      min-width: 18px;
+    }
+    .move-item:first-child .move-rank { color: var(--green); }
+    .move-notation {
+      font-size: 15px; font-weight: 700;
+      font-family: 'Courier New', monospace;
+      color: var(--text-primary);
+      flex: 1;
+    }
+    .move-item:first-child .move-notation { color: var(--green); }
+    .move-score {
+      font-size: 11px; font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.05);
+      color: var(--text-secondary);
+    }
+    .move-item:first-child .move-score {
+      background: var(--green-glow);
+      color: var(--green);
+    }
+    .move-type {
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 24px 16px;
+      color: var(--text-muted);
+    }
+    .empty-icon { font-size: 36px; margin-bottom: 10px; opacity: 0.5; }
+    .empty-state p { font-size: 12px; line-height: 1.6; }
+
+    /* Playing As Selector */
+    .color-picker-row {
+      display: flex; gap: 10px; margin-top: 2px;
+    }
+    .color-btn {
+      flex: 1;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 0;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      font-size: 13px; font-weight: 600;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.2s;
+    }
+    .color-btn .piece-icon { font-size: 20px; }
+    .color-btn:hover { border-color: var(--accent-light); color: var(--text-primary); }
+    .color-btn.active-white {
+      border-color: #e2e8f0;
+      background: rgba(255,255,255,0.07);
+      color: #f1f5f9;
+      box-shadow: 0 0 12px rgba(255,255,255,0.1);
+    }
+    .color-btn.active-black {
+      border-color: var(--accent);
+      background: rgba(124,58,237,0.12);
+      color: var(--accent-light);
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    /* Settings */
+    .settings-grid { display: flex; flex-direction: column; gap: 10px; }
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .setting-label {
+      font-size: 12px; color: var(--text-secondary);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .setting-icon { font-size: 13px; }
+    .range-group {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .range-value {
+      font-size: 12px; font-weight: 700;
+      color: var(--accent-light);
+      min-width: 24px; text-align: center;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 90px; height: 4px;
+      border-radius: 4px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      box-shadow: 0 0 6px var(--accent-glow);
+    }
+    select {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-size: 11px;
+      padding: 4px 8px;
+      cursor: pointer;
+      outline: none;
+      font-family: 'Inter', sans-serif;
+    }
+    select:focus { border-color: var(--accent); }
+
+    /* Divider */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
+    }
+
+    /* Site support */
+    .site-badges {
+      display: flex; gap: 6px; flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .site-badge {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text-muted);
+      display: flex; align-items: center; gap: 4px;
+    }
+    .site-badge.active-site {
+      border-color: var(--green);
+      background: rgba(16,185,129,0.08);
+      color: var(--green);
+    }
+
+    /* Footer */
+    .footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .footer-text {
+      font-size: 10px; color: var(--text-muted);
+    }
+    .refresh-btn {
+      background: linear-gradient(135deg, var(--accent), #4f46e5);
+      border: none; border-radius: 8px;
+      color: #fff; font-size: 11px; font-weight: 600;
+      padding: 6px 14px; cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.2s;
+      box-shadow: 0 2px 8px var(--accent-glow);
+    }
+    .refresh-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px var(--accent-glow); }
+    .refresh-btn:active { transform: translateY(0); }
+
+    .engine-indicator {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 10px; color: var(--text-muted);
+    }
+    .engine-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 5px var(--accent);
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">♟️</div>
+    <div class="header-text">
+      <h1>Chess AI Assistant</h1>
+      <p>Stockfish Engine Powered</p>
+    </div>
+    <div class="status-badge">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Inactive</span>
+    </div>
+  </div>
+  <div class="toggle-row">
+    <span class="toggle-label">Enable Assistant</span>
+    <label class="toggle">
+      <input type="checkbox" id="enableToggle">
+      <span class="slider"></span>
+    </label>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- Playing As Selector -->
+  <div class="analysis-card" style="margin-bottom:14px">
+    <div class="card-title">🎮 Playing As</div>
+    <div class="color-picker-row">
+      <button class="color-btn" id="btnWhite">
+        <span class="piece-icon">♔</span> White
+      </button>
+      <button class="color-btn" id="btnBlack">
+        <span class="piece-icon">♚</span> Black
+      </button>
+    </div>
+  </div>
+
+  <!-- Analysis Section -->
+  <div class="analysis-card" id="analysisCard">
+    <div class="card-title">📊 Position Analysis</div>
+    
+    <!-- Evaluation bar -->
+    <div class="eval-section">
+      <div>
+        <div class="eval-label" id="evalSideLabel">White</div>
+      </div>
+      <div class="eval-bar-container">
+        <div class="eval-bar-fill" id="evalBar"></div>
+      </div>
+      <div>
+        <div class="eval-score" id="evalScore">0.0</div>
+        <div class="eval-label" id="evalLabel">Equal</div>
+      </div>
+    </div>
+
+    <!-- Best Moves -->
+    <div class="card-title">🎯 Best Moves</div>
+    <div class="moves-list" id="movesList">
+      <div class="empty-state">
+        <div class="empty-icon">♟</div>
+        <p>Open a chess game to see<br>AI-powered move suggestions</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="analysis-card">
+    <div class="card-title">⚙️ Engine Settings</div>
+    <div class="settings-grid">
+      <div class="setting-row">
+        <span class="setting-label"><span class="setting-icon">🔍</span> Depth</span>
+        <div class="range-group">
+          <input type="range" id="depthSlider" min="5" max="20" value="15">
+          <span class="range-value" id="depthValue">15</span>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="setting-row">
+        <span class="setting-label"><span class="setting-icon">📋</span> Show Lines</span>
+        <div class="range-group">
+          <input type="range" id="linesSlider" min="1" max="5" value="3">
+          <span class="range-value" id="linesValue">3</span>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="setting-row">
+        <span class="setting-label"><span class="setting-icon">🎨</span> Arrow Color</span>
+        <select id="arrowColor">
+          <option value="#10b981">Green</option>
+          <option value="#7c3aed">Purple</option>
+          <option value="#f59e0b">Gold</option>
+          <option value="#3b82f6">Blue</option>
+          <option value="#ef4444">Red</option>
+        </select>
+      </div>
+      <div class="divider"></div>
+      <div class="setting-row">
+        <span class="setting-label"><span class="setting-icon">👁️</span> Show Arrows</span>
+        <label class="toggle">
+          <input type="checkbox" id="showArrows" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label"><span class="setting-icon">💡</span> Highlight Squares</span>
+        <label class="toggle">
+          <input type="checkbox" id="showHighlights" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supported Sites -->
+  <div class="site-badges" id="siteBadges">
+    <div class="site-badge" data-site="chess.com">♟ Chess.com</div>
+    <div class="site-badge" data-site="lichess.org">♜ Lichess</div>
+    <div class="site-badge" data-site="chess24.com">♝ Chess24</div>
+  </div>
+
+</div>
+
+<div class="footer">
+  <div class="engine-indicator">
+    <div class="engine-dot"></div>
+    <span>Stockfish 16</span>
+  </div>
+  <button class="refresh-btn" id="refreshBtn">🔄 Analyze</button>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>

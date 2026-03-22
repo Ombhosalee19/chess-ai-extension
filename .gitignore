@@ -1,0 +1,22 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Packed extension output
+*.crx
+*.pem
+*.zip
+
+# Python cache (create_icons.py)
+__pycache__/
+*.pyc
+
+# Node (if any tooling added later)
+node_modules/
